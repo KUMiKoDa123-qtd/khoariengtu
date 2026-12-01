@@ -78,7 +78,7 @@ input,select,button,textarea{font:inherit;color:inherit}
 
 /* ---- thanh dưới ---- */
 .fab{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:9px;z-index:30}
-.fab .btn{max-width:none;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.fab .btn{max-width:none;box-shadow:0 10px 26px rgba(0,0,0,.45);padding:14px 6px;font-size:14.5px}
 
 /* ---- xem file ---- */
 #viewer{position:fixed;inset:0;background:#000;z-index:500;display:none;flex-direction:column}
@@ -156,7 +156,8 @@ input,select,button,textarea{font:inherit;color:inherit}
   <div id="chips" class="chips"></div>
   <div id="grid" class="grid"></div>
   <div class="fab">
-    <button id="btnAddMedia" class="btn">+ Ảnh / Video</button>
+    <button id="btnAddMedia" class="btn">+ Ảnh</button>
+    <button id="btnAddVideo" class="btn">+ Video</button>
     <button id="btnAddDoc" class="btn ghost">+ Tài liệu</button>
   </div>
   <div class="fab" id="fabSel" style="display:none">
@@ -219,7 +220,8 @@ input,select,button,textarea{font:inherit;color:inherit}
 <div id="sheet" class="sheet"><div class="box" id="sheetBox"></div></div>
 <div id="prog"><div style="font-size:15px" id="progTxt">Đang xử lý…</div><div class="bars"><i id="progBar" style="width:0"></i></div><div style="font-size:12.5px;color:#93a2c4" id="progSub"></div></div>
 
-<input id="fMedia" type="file" accept="image/*,video/*" multiple hidden>
+<input id="fMedia" type="file" accept="image/*" multiple hidden>
+<input id="fVideo" type="file" accept="video/*" multiple hidden>
 <input id="fDoc" type="file" multiple hidden>
 <input id="fRestore" type="file" accept=".krt" hidden>
 

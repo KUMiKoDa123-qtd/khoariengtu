@@ -147,8 +147,19 @@ function videoThumb(file) {
     v.src = url;
   });
 }
+let curImportId = null;
+async function delItemData(id) {
+  if (!id) return;
+  for (let i = 0; i < 4096; i++) {
+    const r = await dbGet('chunks', id + '|' + i);
+    if (!r) break;
+    await dbDel('chunks', id + '|' + i);
+  }
+  await dbDel('thumbs', id);
+}
 async function addFile(file, folder, onProg) {
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  curImportId = id;
   const n = Math.max(1, Math.ceil(file.size / CHUNK));
   for (let i = 0; i < n; i++) {
     const buf = await file.slice(i * CHUNK, Math.min(file.size, (i + 1) * CHUNK)).arrayBuffer();
@@ -169,24 +180,49 @@ async function addFile(file, folder, onProg) {
   items.push(meta);
   return meta;
 }
+async function freeSpace() {
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const e = await navigator.storage.estimate();
+      if (e && e.quota) return e.quota - (e.usage || 0);
+    }
+  } catch (err) {}
+  return null;
+}
 async function importFiles(list) {
   const files = Array.from(list || []);
   if (!files.length) return;
-  const big = files.filter(f => f.size > 300 * 1024 * 1024);
-  if (big.length && !confirm('Có ' + big.length + ' file rất lớn (trên 300 MB). File quá lớn có thể làm app chậm hoặc không phát được. Vẫn thêm?')) return;
+  const total = files.reduce((a, f) => a + f.size, 0);
+  const free = await freeSpace();
+  if (free !== null && total > free * 0.95) {
+    alert('Không đủ chỗ trống cho ' + fmt(total) + '.\nApp còn trống khoảng ' + fmt(free) +
+      '.\n\nHãy xoá bớt file trong kho, hoặc dọn dung lượng iPhone rồi thử lại.');
+    return;
+  }
   const folder = curFolder === 'all' ? 'Chung' : curFolder;
   prog(true, 'Đang mã hoá…', 0, '');
-  let ok = 0, fail = 0;
+  let ok = 0;
+  const errs = [];
   for (let i = 0; i < files.length; i++) {
-    prog(true, `Đang mã hoá ${i + 1}/${files.length}`, 0, files[i].name);
-    try { await addFile(files[i], folder, p => prog(true, undefined, p, files[i].name)); ok++; }
-    catch (e) { fail++; console.error(e); }
+    const f = files[i];
+    prog(true, `Đang mã hoá ${i + 1}/${files.length}`, 0, f.name + ' — ' + fmt(f.size));
+    try {
+      await addFile(f, folder, p => prog(true, undefined, p, f.name + ' — ' + fmt(f.size)));
+      ok++;
+    } catch (e) {
+      console.error(e);
+      errs.push((f.name || 'file') + ': ' + (e && e.name ? e.name + ' — ' : '') + (e && e.message ? e.message : String(e)));
+      try { await delItemData(curImportId); } catch (x) {}
+    }
   }
   prog(false);
   await loadFolders();
   render();
   updateUse();
-  if (fail) alert('Đã thêm ' + ok + ' file. ' + fail + ' file lỗi (có thể do hết dung lượng máy).');
+  if (errs.length) {
+    alert('Đã thêm ' + ok + ' file.\n' + errs.length + ' file lỗi:\n\n' + errs.join('\n\n') +
+      '\n\nChụp màn hình thông báo này gửi lại để sửa.');
+  }
 }
 
 /* ================= Giải mã / xem ================= */
@@ -290,7 +326,7 @@ function visible() {
 function render() {
   const g = $('#grid'), list = visible();
   if (!list.length) {
-    g.innerHTML = `<div class="empty" style="grid-column:1/-1">Chưa có gì ở đây.<br>Bấm <b>+ Ảnh / Video</b> hoặc <b>+ Tài liệu</b> để thêm.</div>`;
+    g.innerHTML = `<div class="empty" style="grid-column:1/-1">Chưa có gì ở đây.<br>Bấm <b>+ Ảnh</b>, <b>+ Video</b> hoặc <b>+ Tài liệu</b> để thêm.</div>`;
     return;
   }
   g.innerHTML = list.map(m => {
@@ -472,8 +508,10 @@ function bind() {
   $('#btnBack').onclick = () => { show('scVault'); render(); };
   $('#btnPick').onclick = () => setPicking(!picking);
   $('#btnAddMedia').onclick = () => $('#fMedia').click();
+  $('#btnAddVideo').onclick = () => $('#fVideo').click();
   $('#btnAddDoc').onclick = () => $('#fDoc').click();
   $('#fMedia').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+  $('#fVideo').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
   $('#fDoc').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
   $('#q').oninput = e => { searchQ = e.target.value.trim().toLowerCase(); render(); };
   $('#btnMove').onclick = () => { if (sel.size) moveSel(); };
