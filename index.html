@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Kho Riêng Tư</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kho Riêng">
+<link rel="apple-touch-icon" href="./icon.png">
+<style>
+:root{
+  --bg:#0b1120; --bg2:#111a2e; --card:#16203a; --line:#243150;
+  --txt:#e8edf7; --dim:#93a2c4; --accent:#4ade80; --accent2:#22c55e;
+  --danger:#f87171; --warn:#fbbf24;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:var(--bg); color:var(--txt);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  overscroll-behavior-y:none;
+}
+body.cover::after{content:"";position:fixed;inset:0;background:var(--bg);z-index:9999}
+.screen{display:none;min-height:100%;flex-direction:column}
+.screen.on{display:flex}
+.pad{padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 18px)}
+
+/* ---- khoá / tạo mật khẩu ---- */
+.center{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.logo{width:76px;height:76px;border-radius:22px;background:linear-gradient(160deg,#1e293b,#0f172a);
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:34px}
+h1{font-size:22px;margin:4px 0 0;font-weight:700;letter-spacing:-.2px}
+.sub{color:var(--dim);font-size:14px;max-width:300px;margin:0}
+input,select,button,textarea{font:inherit;color:inherit}
+.fld{width:100%;max-width:330px;padding:14px 16px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;outline:none}
+.fld:focus{border-color:var(--accent)}
+.btn{width:100%;max-width:330px;padding:14px;border:0;border-radius:14px;background:var(--accent2);
+  color:#05240f;font-weight:700;cursor:pointer}
+.btn:active{opacity:.8}
+.btn.ghost{background:var(--card);border:1px solid var(--line);color:var(--txt);font-weight:600}
+.btn.red{background:#3a1c22;border:1px solid #6d2b33;color:#ffb3b3}
+.msg{min-height:20px;font-size:13.5px;color:var(--warn)}
+.note{font-size:12.5px;color:var(--dim);max-width:330px}
+
+/* ---- thanh trên ---- */
+.bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 12px) 14px 10px;
+  position:sticky;top:0;background:rgba(11,17,32,.92);backdrop-filter:blur(10px);z-index:20;border-bottom:1px solid var(--line)}
+.bar h2{font-size:17px;margin:0;flex:1;font-weight:700}
+.ico{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:17px;cursor:pointer;flex:0 0 auto}
+.search{margin:10px 14px 0;display:flex;gap:8px}
+.search .fld{max-width:none;padding:11px 14px;border-radius:12px;font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;background:var(--card);border:1px solid var(--line);
+  font-size:13.5px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.chip.on{background:#13331f;border-color:#2f6b45;color:#9ff0bd;font-weight:600}
+
+/* ---- lưới ---- */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px 14px 120px}
+.cell{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--card);
+  border:1px solid var(--line);cursor:pointer}
+.cell img{width:100%;height:100%;object-fit:cover;display:block}
+.cell .fb{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px}
+.cell .fb span{font-size:26px}
+.cell .fb small{font-size:9.5px;color:var(--dim);text-align:center;word-break:break-all;line-height:1.2;max-height:24px;overflow:hidden}
+.cell .tag{position:absolute;bottom:5px;left:5px;background:rgba(0,0,0,.65);border-radius:6px;
+  padding:1px 5px;font-size:10px;letter-spacing:.3px}
+.cell.sel{outline:3px solid var(--accent);outline-offset:-3px}
+.cell .tick{position:absolute;top:5px;right:5px;width:22px;height:22px;border-radius:50%;
+  background:var(--accent);color:#04240f;display:none;align-items:center;justify-content:center;font-size:13px;font-weight:800}
+.cell.sel .tick{display:flex}
+.empty{padding:60px 24px;text-align:center;color:var(--dim);font-size:14px}
+
+/* ---- thanh dưới ---- */
+.fab{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;gap:9px;z-index:30}
+.fab .btn{max-width:none;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+
+/* ---- xem file ---- */
+#viewer{position:fixed;inset:0;background:#000;z-index:500;display:none;flex-direction:column}
+#viewer.on{display:flex}
+.vbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;
+  background:rgba(0,0,0,.6);position:relative;z-index:2}
+.vbar .nm{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vbody{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:8px}
+.vbody img,.vbody video{max-width:100%;max-height:100%;border-radius:8px}
+.vdoc{text-align:center;color:var(--dim);display:flex;flex-direction:column;gap:12px;align-items:center;padding:20px}
+
+/* ---- cài đặt / trang phụ ---- */
+.list{padding:8px 14px 140px}
+.row{display:flex;align-items:center;gap:12px;padding:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;margin-bottom:9px}
+.row .t{flex:1}
+.row .t b{display:block;font-size:15px;font-weight:600}
+.row .t small{color:var(--dim);font-size:12.5px;display:block;margin-top:2px}
+.row select{background:#0e1627;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.sec{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.8px;margin:18px 4px 8px}
+.bars{height:7px;background:#0e1627;border-radius:9px;overflow:hidden;margin-top:8px}
+.bars i{display:block;height:100%;background:var(--accent2)}
+
+/* ---- hộp thoại ---- */
+.sheet{position:fixed;inset:0;background:rgba(3,7,18,.72);z-index:800;display:none;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet .box{width:100%;background:var(--bg2);border-radius:20px 20px 0 0;border-top:1px solid var(--line);
+  padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:11px;max-height:88vh;overflow:auto}
+.sheet h3{margin:0 0 2px;font-size:17px}
+.sheet .fld,.sheet .btn{max-width:none}
+#prog{position:fixed;inset:0;background:rgba(3,7,18,.86);z-index:900;display:none;
+  flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:30px}
+#prog.on{display:flex}
+#prog .bars{width:230px;height:9px}
+</style>
+</head>
+<body>
+
+<!-- TẠO MẬT KHẨU -->
+<section id="scSetup" class="screen pad">
+  <div class="center">
+    <div class="logo">🔐</div>
+    <h1>Tạo mật khẩu cho kho</h1>
+    <p class="sub">Mật khẩu này chỉ dùng cho app, không liên quan mật khẩu mở máy.</p>
+    <input id="pw1" class="fld" type="password" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="new-password">
+    <input id="pw2" class="fld" type="password" placeholder="Nhập lại mật khẩu" autocomplete="new-password">
+    <div id="setupMsg" class="msg"></div>
+    <button id="btnCreate" class="btn">Tạo kho</button>
+    <p class="note">⚠️ File được mã hoá AES‑256 bằng mật khẩu này. Mất mật khẩu là mất dữ liệu — không ai mở lại được, kể cả tôi.</p>
+  </div>
+</section>
+
+<!-- MỞ KHOÁ -->
+<section id="scLock" class="screen pad">
+  <div class="center">
+    <div class="logo">🔒</div>
+    <h1>Kho Riêng Tư</h1>
+    <p class="sub">Nhập mật khẩu của kho để mở.</p>
+    <input id="pwIn" class="fld" type="password" placeholder="Mật khẩu" autocomplete="current-password">
+    <div id="lockMsg" class="msg"></div>
+    <button id="btnUnlock" class="btn">Mở kho</button>
+    <button id="btnRestoreLock" class="btn ghost">Phục hồi từ bản sao lưu</button>
+  </div>
+</section>
+
+<!-- KHO -->
+<section id="scVault" class="screen">
+  <div class="bar">
+    <h2 id="vaultTitle">Kho Riêng Tư</h2>
+    <div id="btnPick" class="ico" title="Chọn nhiều">☑️</div>
+    <div id="btnSettings" class="ico" title="Cài đặt">⚙️</div>
+    <div id="btnLock" class="ico" title="Khoá ngay">🔒</div>
+  </div>
+  <div class="search"><input id="q" class="fld" type="search" placeholder="Tìm theo tên file…"></div>
+  <div id="chips" class="chips"></div>
+  <div id="grid" class="grid"></div>
+  <div class="fab">
+    <button id="btnAddMedia" class="btn">+ Ảnh / Video</button>
+    <button id="btnAddDoc" class="btn ghost">+ Tài liệu</button>
+  </div>
+  <div class="fab" id="fabSel" style="display:none">
+    <button id="btnMove" class="btn ghost">Chuyển thư mục</button>
+    <button id="btnDelSel" class="btn red">Xoá</button>
+  </div>
+</section>
+
+<!-- CÀI ĐẶT -->
+<section id="scSet" class="screen">
+  <div class="bar">
+    <div id="btnBack" class="ico">‹</div>
+    <h2>Cài đặt</h2>
+  </div>
+  <div class="list">
+    <div class="sec">Bảo mật</div>
+    <div class="row">
+      <div class="t"><b>Tự khoá khi thoát app</b><small>Khoá lại sau khi app bị ẩn</small></div>
+      <select id="selLock">
+        <option value="0">Ngay lập tức</option>
+        <option value="30">30 giây</option>
+        <option value="60">1 phút</option>
+        <option value="300">5 phút</option>
+      </select>
+    </div>
+    <div class="row"><div class="t"><b>Đổi mật khẩu kho</b><small>Không cần mã hoá lại toàn bộ file</small></div>
+      <button id="btnChgPw" class="btn ghost" style="width:auto;padding:10px 14px">Đổi</button></div>
+
+    <div class="sec">Dữ liệu</div>
+    <div class="row"><div class="t"><b id="useTxt">Dung lượng đang dùng</b><small id="useSub">—</small>
+      <div class="bars"><i id="useBar" style="width:0"></i></div></div></div>
+    <div class="row"><div class="t"><b>Xuất bản sao lưu (.krt)</b><small>File đã mã hoá — lưu vào iCloud/Drive cho an toàn</small></div>
+      <button id="btnExport" class="btn ghost" style="width:auto;padding:10px 14px">Xuất</button></div>
+    <div class="row"><div class="t"><b>Phục hồi từ bản sao lưu</b><small>Thay thế toàn bộ nội dung kho hiện tại</small></div>
+      <button id="btnRestore" class="btn ghost" style="width:auto;padding:10px 14px">Chọn file</button></div>
+    <div class="row"><div class="t"><b id="persistTxt">Chống xoá dữ liệu</b><small id="persistSub">—</small></div></div>
+
+    <div class="sec">Nguy hiểm</div>
+    <div class="row"><div class="t"><b>Xoá sạch kho</b><small>Xoá hết file và mật khẩu, không hoàn tác được</small></div>
+      <button id="btnWipe" class="btn red" style="width:auto;padding:10px 14px">Xoá</button></div>
+    <p class="note" style="max-width:none;margin:14px 4px 0">
+      Ảnh/video sau khi nhập vào kho <b>vẫn còn trong app Ảnh</b> — anh cần tự xoá bản gốc ở đó.
+      App chạy hoàn toàn offline, không gửi gì ra ngoài.
+    </p>
+  </div>
+</section>
+
+<!-- XEM FILE -->
+<div id="viewer">
+  <div class="vbar">
+    <div id="vClose" class="ico">✕</div>
+    <div class="nm" id="vName"></div>
+    <div id="vSave" class="ico" title="Lưu ra Tệp">⤓</div>
+    <div id="vDel" class="ico" title="Xoá">🗑</div>
+  </div>
+  <div class="vbody" id="vBody"></div>
+</div>
+
+<!-- HỘP THOẠI -->
+<div id="sheet" class="sheet"><div class="box" id="sheetBox"></div></div>
+<div id="prog"><div style="font-size:15px" id="progTxt">Đang xử lý…</div><div class="bars"><i id="progBar" style="width:0"></i></div><div style="font-size:12.5px;color:#93a2c4" id="progSub"></div></div>
+
+<input id="fMedia" type="file" accept="image/*,video/*" multiple hidden>
+<input id="fDoc" type="file" multiple hidden>
+<input id="fRestore" type="file" accept=".krt" hidden>
+
+<script src="./app.js"></script>
+</body>
+</html>

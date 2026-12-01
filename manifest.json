@@ -1,0 +1,15 @@
+{
+  "name": "Kho Riêng Tư",
+  "short_name": "Kho Riêng",
+  "description": "Kho ảnh, video, tài liệu cá nhân được mã hoá bằng mật khẩu riêng",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    { "src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}
